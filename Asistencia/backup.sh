@@ -1,9 +1,8 @@
-#\!/bin/bash
+#!/bin/bash
 # Script para respaldar la base de datos MySQL que corre en Docker
 # Uso: bash backup.sh
 MYSQL_CONTAINER="mysql_asistencia"
 DB_NAME="asistencia_db"
-DB_ROOT_PASS="safe"
 LOCAL_BACKUP_DIR="./backups"
 
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
@@ -16,7 +15,8 @@ echo ""
 mkdir -p "$LOCAL_BACKUP_DIR"
 
 echo "[1/1] Creando respaldo desde el contenedor '$MYSQL_CONTAINER'..."
-docker exec "$MYSQL_CONTAINER" mysqldump -u root -p"$DB_ROOT_PASS" "$DB_NAME" > "$LOCAL_BACKUP_DIR/$BACKUP_FILE"
+# La contraseña se lee dentro del contenedor, no se escribe aquí
+docker exec "$MYSQL_CONTAINER" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -u root --single-transaction --set-gtid-purged=OFF "$1"' _ "$DB_NAME" > "$LOCAL_BACKUP_DIR/$BACKUP_FILE"
 
 if [ $? -ne 0 ]; then
   echo "ERROR: Falló la creación del respaldo"
@@ -30,4 +30,4 @@ echo "Archivo: $LOCAL_BACKUP_DIR/$BACKUP_FILE"
 echo "Tamaño:  $(ls -lh "$LOCAL_BACKUP_DIR/$BACKUP_FILE" | awk '{print $5}')"
 echo ""
 echo "Para restaurar:"
-echo "  docker exec -i $MYSQL_CONTAINER mysql -u root -p$DB_ROOT_PASS $DB_NAME < $LOCAL_BACKUP_DIR/$BACKUP_FILE"
+echo "  bash upload.sh $LOCAL_BACKUP_DIR/$BACKUP_FILE"

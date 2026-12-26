@@ -1,4 +1,5 @@
 using Asistencia.Clases;
+using MySqlConnector;
 using OfficeOpenXml;
 using System.Text;
 using System.Threading;
@@ -42,6 +43,7 @@ namespace Asistencia
                         StringBuilder masivo = new StringBuilder();
                         //Estamos creando la consulta de inserción masiva, el "Insert ignore" es para evitar errores por duplicados, si ya existe un alumno con la misma matricula simplemente se ignora esa fila
                         masivo.Append("Insert ignore into Alumno(nombre,apellidos,matricula)values");
+                        List<MySqlParameter> parametros = new List<MySqlParameter>();
                         bool hayDatos = false;
                         //Este ciclo es para recorrer cada bloque de 50 filas y construir la parte de valores de la consulta de inserción masiva
                         for (int j = i; j < i + lote && j <= rowCount; j++)
@@ -56,7 +58,10 @@ namespace Asistencia
                                 //Solo es para jutnar los apellidos juntos
                                 string apellidos = $"{pat} {mat}";
                                 //Es para agregar los datos a la consulta
-                                masivo.Append($"('{nombre}','{apellidos}','{matricula}'),");
+                                masivo.Append($"(@n{j},@a{j},@m{j}),");
+                                parametros.Add(new MySqlParameter($"@n{j}", nombre));
+                                parametros.Add(new MySqlParameter($"@a{j}", apellidos));
+                                parametros.Add(new MySqlParameter($"@m{j}", matricula));
                                 hayDatos = true;
                             }
                         }
@@ -75,7 +80,7 @@ namespace Asistencia
                             try
                             {
                                 //Ejecuta el insert masivo para ese bloque de datos
-                                dt.ejecutarComando(comando);
+                                dt.ejecutarComando(comando, parametros.ToArray());
                             }
                             catch (Exception ex)
                             {
@@ -115,8 +120,9 @@ namespace Asistencia
 
         public void Busqueda()
         {
-            DataSet ds = dt.ejecutar($"select matricula,nombre,apellidos from Alumno " +
-                $"where nombre like '%{txtBusqueda.Text}%'");
+            DataSet ds = dt.ejecutar("select matricula,nombre,apellidos from Alumno " +
+                "where nombre like @busqueda",
+                new MySqlParameter("@busqueda", $"%{txtBusqueda.Text}%"));
 
             if (ds != null && ds.Tables.Count > 0)
             {

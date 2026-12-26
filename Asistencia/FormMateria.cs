@@ -1,4 +1,5 @@
 ﻿using Asistencia.Clases;
+using MySqlConnector;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -32,8 +33,8 @@ namespace Asistencia
         {
             if(updating == false)
             {
-                bool resultado = dt.ejecutarComando($"Insert into Materia(cve,nombre) values" +
-                    $"('{txtCVE.Text}', '{txtMateria.Text}')");
+                bool resultado = dt.ejecutarComando("Insert into Materia(cve,nombre) values(@cve, @nombre)",
+                    new MySqlParameter("@cve", txtCVE.Text), new MySqlParameter("@nombre", txtMateria.Text));
 
                 if (resultado)
                 {
@@ -48,7 +49,9 @@ namespace Asistencia
             }
             else
             {
-                bool resultado = dt.ejecutarComando($"Update Materia set nombre='{txtMateria.Text}', cve='{txtCVE.Text}' where id={id}");
+                bool resultado = dt.ejecutarComando("Update Materia set nombre=@nombre, cve=@cve where idMateria=@id",
+                    new MySqlParameter("@nombre", txtMateria.Text), new MySqlParameter("@cve", txtCVE.Text),
+                    new MySqlParameter("@id", id));
                 if (resultado)
                 {
                     MessageBox.Show("Materia actualizada correctamente");

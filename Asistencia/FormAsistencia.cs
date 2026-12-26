@@ -1,4 +1,5 @@
 ﻿using Asistencia.Clases;
+using MySqlConnector;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -13,7 +14,8 @@ namespace Asistencia
     public partial class FormAsistencia : Form
     {
         Datos dt = new Datos();
-        bool cargarreporte = false;
+        // Evita que dos hilos guarden la misma asistencia al mismo tiempo
+        private readonly object candado = new object();
         public FormAsistencia()
         {
             InitializeComponent();
@@ -25,11 +27,13 @@ namespace Asistencia
 
             string fecha = dtpAsistencia.Value.ToString("yyyy-MM-dd");
 
-            DataSet ds = dt.ejecutar($@"select a.idAlumno,a.matricula, a.nombre, a.apellidos,COALESCE(asis.asistio, 0) AS asistio
+            DataSet ds = dt.ejecutar(@"select a.idAlumno,a.matricula, a.nombre, a.apellidos,COALESCE(asis.asistio, 0) AS asistio
                                        FROM Alumno a LEFT JOIN Asistencia asis ON a.idAlumno = asis.idAlumno
-                                        AND asis.fecha = '{fecha}'
-                                        WHERE a.nombre LIKE '%{txtBusqueda.Text.Trim()}%'
-                                        GROUP BY a.idAlumno, a.matricula, a.nombre, a.apellidos, asis.asistio");
+                                        AND asis.fecha = @fecha
+                                        WHERE a.nombre LIKE @busqueda
+                                        GROUP BY a.idAlumno, a.matricula, a.nombre, a.apellidos, asis.asistio",
+                                       new MySqlParameter("@fecha", fecha),
+                                       new MySqlParameter("@busqueda", $"%{txtBusqueda.Text.Trim()}%"));
 
             if (ds != null && ds.Tables.Count > 0)
             {
@@ -158,14 +162,23 @@ namespace Asistencia
             // Procesar en segundo plano para no trabar la pantalla
             new Thread(() =>
             {
-                DataSet ds = dt.ejecutar($"select count(*) from Asistencia where idAlumno={idAlumno} and fecha='{fecha}'");
-                int existe = Convert.ToInt32(ds.Tables[0].Rows[0][0]);
+                MySqlParameter[] Parametros() =>
+                [
+                    new("@idAlumno", idAlumno), new("@fecha", fecha), new("@valor", valor)
+                ];
 
-                if (existe == 0)
-                    dt.ejecutarComando($"insert into Asistencia (idAlumno,fecha,asistio) VALUES({idAlumno},'{fecha}',{valor})");
-                else
-                    dt.ejecutarComando($"update Asistencia set asistio={valor} where idAlumno={idAlumno} and fecha='{fecha}'");
+                lock (candado)
+                {
+                    DataSet? ds = dt.ejecutar("select count(*) from Asistencia where idAlumno=@idAlumno and fecha=@fecha", Parametros());
+                    if (ds == null) return;
 
+                    if (Convert.ToInt32(ds.Tables[0].Rows[0][0]) == 0)
+                        dt.ejecutarComando("insert into Asistencia (idAlumno,fecha,asistio) VALUES(@idAlumno,@fecha,@valor)", Parametros());
+                    else
+                        dt.ejecutarComando("update Asistencia set asistio=@valor where idAlumno=@idAlumno and fecha=@fecha", Parametros());
+                }
+
+                if (IsDisposed) return; // Cerraron la ventana mientras se guardaba
                 //hilo
                 this.Invoke((MethodInvoker)delegate {
                     marcarAusencia();

@@ -1,4 +1,5 @@
 ﻿using Asistencia.Clases;
+using MySqlConnector;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -36,9 +37,16 @@ namespace Asistencia
 
         private void dgvMaterias_CellContentDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            FormMateria materia = new FormMateria(Convert.ToInt32(dgvMaterias.CurrentRow.Cells[0].Value),
-                dgvMaterias.CurrentRow.Cells[0].Value.ToString(),
-                dgvMaterias.CurrentRow.Cells[1].Value.ToString());
+            if (dgvMaterias.CurrentRow == null) return;
+            FormMateria materia = new FormMateria(Convert.ToInt32(dgvMaterias.CurrentRow.Cells["idMateria"].Value),
+                dgvMaterias.CurrentRow.Cells["nombre"].Value.ToString(),
+                dgvMaterias.CurrentRow.Cells["cve"].Value.ToString());
+            materia.ShowDialog();
+        }
+
+        private void butAgregar_Click(object sender, EventArgs e)
+        {
+            FormMateria materia = new FormMateria();
             materia.ShowDialog();
         }
 
@@ -49,11 +57,12 @@ namespace Asistencia
 
         private void eliminarToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            int idMateria = Convert.ToInt32(dgvMaterias.CurrentRow.Cells[0].Value);
-            if(MessageBox.Show("¿Desea eliminar esta materia?" + dgvMaterias.CurrentRow.Cells[1].Value.ToString()
+            if (dgvMaterias.CurrentRow == null) return;
+            int idMateria = Convert.ToInt32(dgvMaterias.CurrentRow.Cells["idMateria"].Value);
+            if(MessageBox.Show("¿Desea eliminar esta materia? " + dgvMaterias.CurrentRow.Cells["nombre"].Value.ToString()
                 ,"sistema", MessageBoxButtons.YesNo) == DialogResult.Yes)
             {
-                bool f = dt.ejecutarComando($"Delete from Materia where idMateria = {idMateria}");
+                bool f = dt.ejecutarComando("Delete from Materia where idMateria = @id", new MySqlParameter("@id", idMateria));
 
                 if (f)
                 {

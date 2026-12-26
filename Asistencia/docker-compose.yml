@@ -4,14 +4,15 @@ services:
         container_name: mysql_asistencia
         restart: always
         environment:
-            MYSQL_ROOT_PASSWORD: safe
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copia .env.example como .env}
             MYSQL_DATABASE: asistencia_db
             MYSQL_USER: andres
-            MYSQL_PASSWORD: safe
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Copia .env.example como .env}
         ports:
-            - "3306:3306"
+            - "127.0.0.1:3306:3306"
         volumes:
           - mysql_data:/var/lib/mysql
+          - ./init.sql:/docker-entrypoint-initdb.d/init.sql
         command: --bind-address=0.0.0.0
         networks:
           - mysql_network

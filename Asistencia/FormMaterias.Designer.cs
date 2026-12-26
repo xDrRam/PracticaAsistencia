@@ -71,6 +71,7 @@
             butAgregar.Size = new Size(94, 29);
             butAgregar.TabIndex = 2;
             butAgregar.Text = "Agregar";
+            butAgregar.Click += butAgregar_Click;
             butAgregar.UseVisualStyleBackColor = true;
             // 
             // txtBuscar

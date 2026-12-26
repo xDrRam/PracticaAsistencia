@@ -26,6 +26,12 @@ namespace Asistencia
             oFa.ShowDialog();
         }
 
+        private void materiaToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            FormMaterias oFm = new FormMaterias();
+            oFm.ShowDialog();
+        }
+
         private void asistenciaToolStripMenuItem_Click(object sender, EventArgs e)
         {
             FormAsistencia oFas = new FormAsistencia();

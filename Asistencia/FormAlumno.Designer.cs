@@ -90,7 +90,7 @@
             butAgregar.Name = "butAgregar";
             butAgregar.Size = new Size(94, 29);
             butAgregar.TabIndex = 1;
-            butAgregar.Text = "Agreagr";
+            butAgregar.Text = "Agregar";
             butAgregar.UseVisualStyleBackColor = true;
             // 
             // butImportar
